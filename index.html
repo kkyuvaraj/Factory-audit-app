@@ -177,7 +177,7 @@ const root=document.getElementById('checklist');let idx=0;
 sections.forEach((s,si)=>{const sec=document.createElement('section');sec.className='section';const h=document.createElement('h2');h.textContent=s.title+(s.dorm?' (optional section)':'');sec.appendChild(h);
  s.items.forEach((q,qi)=>{idx++;const item=document.createElement('article');item.className='item';const n=s.dorm?qi+1:idx;item.dataset.index=idx;item.dataset.section=s.title;item.dataset.question=q;item.dataset.displayNumber=n;
  const question=document.createElement('div');question.className='question';const num=document.createElement('span');num.className='qnum';num.textContent=n+'.';question.append(num,document.createTextNode(q));item.appendChild(question);
- const group=document.createElement('div');group.className='response';['Yes','No','NA'].forEach(v=>{const lab=document.createElement('label');const radio=document.createElement('input');radio.type='radio';radio.name='answer_'+idx;radio.value=v;radio.dataset.answer='';lab.append(radio,document.createTextNode(v));group.appendChild(lab)});item.appendChild(group);
+ const group=document.createElement('div');group.className='response';['Yes','Partial Yes','No','NA'].forEach(v=>{const lab=document.createElement('label');const radio=document.createElement('input');radio.type='radio';radio.name='answer_'+idx;radio.value=v;radio.dataset.answer='';lab.append(radio,document.createTextNode(v));group.appendChild(lab)});item.appendChild(group);
  const remarks=document.createElement('div');remarks.className='remarks';const lab=document.createElement('label');lab.textContent='Auditor Remarks';const ta=document.createElement('textarea');ta.placeholder='Enter observations / remarks...';ta.dataset.remark='';remarks.append(lab,ta);item.appendChild(remarks);
  const evidence=document.createElement('div');evidence.className='evidence is-hidden';evidence.dataset.evidenceFor=idx;
  const evHead=document.createElement('div');evHead.className='evidence-head';evHead.textContent='Supporting Evidence (Photos / Documents)';
@@ -281,16 +281,16 @@ window.addEventListener('pagehide',()=>{
  clearTimeout(saveTimer);saveText(false);saveAll(false);
 });
 function renderResponseSummary(){
- const groups={Yes:[],No:[],NA:[]};let unanswered=0;
+ const groups={Yes:[],'Partial Yes':[],No:[],NA:[]};let unanswered=0;
  document.querySelectorAll('.item').forEach(item=>{
   const selected=item.querySelector('input[data-answer]:checked')?.value||'';
   if(!selected){unanswered++;return}
   if(groups[selected])groups[selected].push(item);
  });
- const yes=groups.Yes.length,no=groups.No.length,na=groups.NA.length;
- document.getElementById('summaryCounts').textContent=`Yes: ${yes} · No: ${no} · NA: ${na} · Unanswered: ${unanswered}`;
+ const yes=groups.Yes.length,partial=groups['Partial Yes'].length,no=groups.No.length,na=groups.NA.length;
+ document.getElementById('summaryCounts').textContent=`Yes: ${yes} · Partial Yes: ${partial} · No: ${no} · NA: ${na} · Unanswered: ${unanswered}`;
  const host=document.getElementById('summaryLists');host.replaceChildren();
- ['Yes','No','NA'].forEach(status=>{
+ ['Yes','Partial Yes','No','NA'].forEach(status=>{
   const section=document.createElement('section');section.className='summary-group';
   const heading=document.createElement('h3');heading.textContent=status+' ('+groups[status].length+')';section.appendChild(heading);
   if(!groups[status].length){const empty=document.createElement('div');empty.className='summary-empty';empty.textContent='No questions marked '+status+'.';section.appendChild(empty)}
@@ -307,7 +307,7 @@ function renderResponseSummary(){
   host.appendChild(section);
  });
 }
-function updateStats(){let yes=0,no=0,na=0,answered=0;document.querySelectorAll('.item').forEach(i=>{const v=i.querySelector('input[data-answer]:checked')?.value;if(v){answered++;if(v==='Yes')yes++;if(v==='No')no++;if(v==='NA')na++}});document.getElementById('stats').textContent=`${answered} of ${total} answered · Yes: ${yes} · No: ${no} · N/A: ${na}`;document.getElementById('progressBar').style.width=(answered/total*100)+'%';renderResponseSummary()}
+function updateStats(){let yes=0,partial=0,no=0,na=0,answered=0;document.querySelectorAll('.item').forEach(i=>{const v=i.querySelector('input[data-answer]:checked')?.value;if(v){answered++;if(v==='Yes')yes++;if(v==='Partial Yes')partial++;if(v==='No')no++;if(v==='NA')na++}});document.getElementById('stats').textContent=`${answered} of ${total} answered · Yes: ${yes} · Partial Yes: ${partial} · No: ${no} · N/A: ${na}`;document.getElementById('progressBar').style.width=(answered/total*100)+'%';renderResponseSummary()}
 function renderEvidence(id){
  const list=document.querySelector(`.item[data-index="${id}"] [data-evidence-list]`);if(!list)return;list.replaceChildren();
  (evidenceData[id]||[]).forEach((entry,index)=>{
@@ -330,7 +330,7 @@ function renderEvidence(id){
 function updateEvidenceVisibility(item){
  const answer=item.querySelector('input[data-answer]:checked')?.value||'';
  const panel=item.querySelector('.evidence');
- if(panel)panel.classList.toggle('is-hidden',answer!=='Yes');
+ if(panel)panel.classList.toggle('is-hidden',answer!=='Yes'&&answer!=='Partial Yes');
 }
 function updateAllEvidenceVisibility(){document.querySelectorAll('.item').forEach(updateEvidenceVisibility)}
 document.getElementById('checklist').addEventListener('change',async e=>{
